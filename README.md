@@ -20,7 +20,7 @@ graph TD
 ## Prerequisites
 
 - Python 3.9+
-- TiDB Cloud Serverless (5GB free)
+- TiDB Cloud Serverless
 - Ollama running locally with a DeepSeek model (`deepseek-llm:latest`)
 
 ## Setup
@@ -133,7 +133,10 @@ Compose uses environment variables for TiDB connection and optional `SENTRY_DSN`
 
 ## Codex Cloud and offline quality checks
 
-Select this repository and feature branch in a dedicated Codex Cloud environment.
+Follow the [Codex Cloud guide](https://learn.chatgpt.com/docs/environments/cloud-environments).
+Choose Work in > Cloud > Select environment > Create environment. Select this
+repository and choose Get started. Review the setup report and files, save
+changes and select Publish. Start a new task on the feature branch.
 Use Python 3.12 with system CA certificates. In setup run from the repository root
 
 ```sh
@@ -169,8 +172,8 @@ Use only a reviewed checkout and a dedicated empty sandbox with a restricted
 login, no write privileges and network access limited to your runner. No schema
 initialization is needed. Set nonsecret variables TIDB_SANDBOX=1, TIDB_HOST
 (certificate DNS name), TIDB_PORT (usually 4000), TIDB_DATABASE and optionally
-TIDB_SSL_CA (trusted PEM bundle path, defaults to system CA file). Inject
-TIDB_USER and TIDB_PASSWORD through a secret manager into the process only.
+TIDB_SSL_CA (trusted PEM bundle path, defaults to system CA file). On a trusted
+local or CI runner, inject TIDB_USER and TIDB_PASSWORD from a secret manager.
 Run without shell tracing
 
 ```sh
@@ -182,16 +185,19 @@ ignores .env and runs only SELECT 1. All application connections now require
 verified TLS and hostname validation even if TIDB_SSL_MODE requests weaker
 settings. Plaintext local databases need TLS configuration.
 
-[Codex Cloud environments](https://developers.openai.com/codex/cloud/environments/)
-expose secrets only during setup and route internet traffic through an HTTP/HTTPS
-proxy. Do not persist secrets for the agent. Direct MySQL requires outbound
-TCP to the cluster port. Prefer a trusted local or CI runner with that route.
-Only append the probe to reviewed setup if direct connectivity is confirmed.
-An HTTPS allowlist alone cannot provide MySQL access. If available,
-[TiDB Cloud Data Service](https://docs.pingcap.com/tidbcloud/data-service-overview/)
-can expose a separate authenticated, fixed SELECT 1 endpoint over HTTPS 443.
-Allow only that hostname and required method. This needs a separate HTTP client
-and would not verify the application's MySQL path.
+Cloud TCP requires an allowed destination and HTTP CONNECT via `proxy:8088`.
+Preserve the cluster hostname for proxy DNS and TLS verification. This MySQL
+client does not configure the tunnel. Use a trusted local or CI runner unless
+a compatible forwarding setup has been verified for the sandbox host and port.
+Only then use Personal vault environment variables scoped to this environment
+for disposable, least-privilege sandbox credentials. Tasks can read raw variable
+values. TCP tunnels cannot substitute network secrets.
+
+If available, [TiDB Cloud Data Service](https://docs.pingcap.com/tidbcloud/data-service-overview/)
+can expose a separate authenticated, fixed SELECT 1 endpoint. Restrict a Network
+secret (HTTP secret) to that endpoint's hostname. During setup and tasks the
+HTTPS proxy substitutes the placeholder only for matching requests on port 443.
+This needs a separate HTTP client and would not verify the application's MySQL path.
 
 For the full app install `pip install -e '.[full]'` in the activated environment.
 Plan for model downloads or pre-cache BGE-M3 and run Ollama on a reachable
