@@ -1,10 +1,10 @@
 from typing import List
-from sentence_transformers import SentenceTransformer
 from .config import AppConfig
 
 
 class Embedder:
 	def __init__(self, config: AppConfig) -> None:
+		from sentence_transformers import SentenceTransformer
 		self.config = config
 		self.model = SentenceTransformer(self.config.embedding.model_name)
 

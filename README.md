@@ -130,3 +130,70 @@ Compose uses environment variables for TiDB connection and optional `SENTRY_DSN`
 - Embeddings use `BAAI/bge-m3` with 1024 dims; TiDB column is `VECTOR(1024)`.
 - Retrieval orders by cosine distance using `VEC_COSINE_DISTANCE`.
 - If your TiDB version supports vector indexes, uncomment the index DDL in `rag_agent/schema.py`.
+
+## Codex Cloud and offline quality checks
+
+Select this repository and feature branch in a dedicated Codex Cloud environment.
+Use Python 3.12 with system CA certificates. In setup run from the repository root
+
+```sh
+python -m venv .venv
+.venv/bin/python -m pip install -e . mysql-connector-python python-dotenv httpx
+```
+
+Allow PyPI and files.pythonhosted.org over HTTPS for installation. Leave agent
+internet off and use a clean checkout without .env or SENTRY_DSN for offline tests.
+
+```sh
+.venv/bin/python -m unittest discover -s tests
+.venv/bin/python -m scripts.evaluate
+```
+
+The five synthetic Indonesian cases exercise POST /chat with mocked storage,
+generation and binary token cosine ranking (source name breaks ties).
+Four answerable cases average distinct expected sources retrieved / expected
+sources and correct returned source IDs / returned IDs (zero if missing).
+Correct IDs must be expected and retrieved. One unanswerable case checks refusal,
+empty sources and zero generation calls. These are source checks only. They
+cannot measure claim support, BGE-M3 quality or TiDB performance.
+
+API and CLI skip Ollama on empty, blank or invalid-distance results. The API
+keeps its answer/sources shape and saves the refusal. Optional RAG_MAX_DISTANCE
+is an inclusive cosine cutoff in [0,2], default 2. The fixture uses 0.99 to
+exclude zero overlap. Calibrate separately on labeled examples before enabling
+a tighter cutoff. By default unrelated finite matches can still reach Ollama.
+
+### Optional direct sandbox check
+
+Use only a reviewed checkout and a dedicated empty sandbox with a restricted
+login, no write privileges and network access limited to your runner. No schema
+initialization is needed. Set nonsecret variables TIDB_SANDBOX=1, TIDB_HOST
+(certificate DNS name), TIDB_PORT (usually 4000), TIDB_DATABASE and optionally
+TIDB_SSL_CA (trusted PEM bundle path, defaults to system CA file). Inject
+TIDB_USER and TIDB_PASSWORD through a secret manager into the process only.
+Run without shell tracing
+
+```sh
+.venv/bin/python -m scripts.tidb_smoke
+```
+
+The flag is operator confirmation, not proof of sandbox isolation. The check
+ignores .env and runs only SELECT 1. All application connections now require
+verified TLS and hostname validation even if TIDB_SSL_MODE requests weaker
+settings. Plaintext local databases need TLS configuration.
+
+[Codex Cloud environments](https://developers.openai.com/codex/cloud/environments/)
+expose secrets only during setup and route internet traffic through an HTTP/HTTPS
+proxy. Do not persist secrets for the agent. Direct MySQL requires outbound
+TCP to the cluster port. Prefer a trusted local or CI runner with that route.
+Only append the probe to reviewed setup if direct connectivity is confirmed.
+An HTTPS allowlist alone cannot provide MySQL access. If available,
+[TiDB Cloud Data Service](https://docs.pingcap.com/tidbcloud/data-service-overview/)
+can expose a separate authenticated, fixed SELECT 1 endpoint over HTTPS 443.
+Allow only that hostname and required method. This needs a separate HTTP client
+and would not verify the application's MySQL path.
+
+For the full app install `pip install -e '.[full]'` in the activated environment.
+Plan for model downloads or pre-cache BGE-M3 and run Ollama on a reachable
+trusted host. Cloud localhost refers to the Cloud machine. The chat service
+writes session history, so keep its database separate from the probe login.

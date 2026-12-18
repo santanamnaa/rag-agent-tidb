@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from rag_agent.config import AppConfig
 from rag_agent.embedding import Embedder
-from rag_agent.retriever import search_top_k
+from rag_agent.retriever import NO_EVIDENCE, search_top_k
 from rag_agent.memory import ensure_session, add_message, get_recent_messages
 import requests
 import uuid
@@ -102,6 +102,9 @@ def chat(req: ChatRequest) -> ChatResponse:
 	# persist user question
 	add_message(config, session_id, 'user', req.query)
 	results = search_top_k(config, embedder, req.query, k=req.k)
+	if not results:
+		add_message(config, session_id, 'assistant', NO_EVIDENCE)
+		return ChatResponse(answer=NO_EVIDENCE, sources=[])
 	context = "\n\n".join([r[0] for r in results])
 	history_text = "\n".join([f"{role}: {content}" for role, content in history])
 	prompt = (

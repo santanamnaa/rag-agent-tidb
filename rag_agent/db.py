@@ -1,3 +1,4 @@
+from .tls import verified_tls
 import json
 from typing import Any, List, Optional, Sequence, Tuple
 import mysql.connector
@@ -13,7 +14,7 @@ def create_connection(config: AppConfig) -> MySQLConnection:
 		user=config.tidb.user,
 		password=config.tidb.password,
 		database=config.tidb.database,
-		ssl_ca=None,
+		**verified_tls(),
 	)
 	return conn
 
@@ -25,7 +26,7 @@ def create_server_connection(config: AppConfig) -> MySQLConnection:
 		port=config.tidb.port,
 		user=config.tidb.user,
 		password=config.tidb.password,
-		ssl_ca=None,
+		**verified_tls(),
 	)
 	return conn
 

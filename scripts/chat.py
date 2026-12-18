@@ -4,7 +4,7 @@ import json
 import requests
 from rag_agent.config import AppConfig
 from rag_agent.embedding import Embedder
-from rag_agent.retriever import search_top_k
+from rag_agent.retriever import NO_EVIDENCE, search_top_k
 
 
 def call_ollama(base_url: str, model: str, prompt: str) -> str:
@@ -27,6 +27,9 @@ if __name__ == "__main__":
 	config = AppConfig()
 	embedder = Embedder(config)
 	results = search_top_k(config, embedder, args.query, k=args.k)
+	if not results:
+		print(NO_EVIDENCE)
+		raise SystemExit(0)
 	context = "\n\n".join([r[0] for r in results])
 	prompt = (
 		"You are a helpful assistant. Use the following context to answer the user's question.\n\n" +
