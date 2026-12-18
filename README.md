@@ -137,11 +137,13 @@ Follow the [Codex Cloud guide](https://learn.chatgpt.com/docs/environments/cloud
 Choose Work in > Cloud > Select environment > Create environment. Select this
 repository and choose Get started. Review the setup report and files, save
 changes and select Publish. Start a new task on the feature branch.
-Use Python 3.12 with system CA certificates. In setup run from the repository root
+Automatic environment setup was not verified. If a fresh task lacks .venv
+or test dependencies, run this fallback from the repository root with Python
+3.12 and system CA certificates. It reuses installed packages and only needs
+package downloads for missing dependencies.
 
 ```sh
-python -m venv .venv
-.venv/bin/python -m pip install -e . mysql-connector-python python-dotenv httpx
+sh scripts/bootstrap.sh
 ```
 
 Allow PyPI and files.pythonhosted.org over HTTPS for installation. Leave agent
